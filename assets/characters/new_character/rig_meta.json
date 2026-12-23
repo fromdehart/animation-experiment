@@ -1,0 +1,21 @@
+{
+  "canvas_w": 214,
+  "canvas_h": 548,
+  "center_x": 107,
+  "neck_y": 54,
+  "shoulder_y": 84,
+  "torso_left": 43,
+  "torso_right": 151,
+  "eye_x": 54,
+  "eye_y": 29,
+  "mouth_x": 54,
+  "mouth_y": 49,
+  "_head_x_off": 52,
+  "_body_x_off": 10,
+  "_neck_overlap": 12,
+  "_head_h": 66,
+  "full_canvas_overlays": false,
+  "gesture_scale": 0.4,
+  "no_arms": false,
+  "brow_x": 54
+}

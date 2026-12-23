@@ -1,0 +1,22 @@
+{
+  "character": "new_character",
+  "anchor": [960, 540],
+  "background": "",
+  "emotion": "confident",
+  "gesture": "idle",
+  "character_scale": 1.85,
+  "mouth_scale": 0.65,
+  "camera": {
+    "zoom": 1.0,
+    "target": "center",
+    "move_time": 0.0
+  },
+  "dialogue": [
+    {
+      "text": "Trash day gets political.",
+      "start": 1.0,
+      "duration": 2.5,
+      "lipsync": "lipsync/ep01_sc01/line_01.json"
+    }
+  ]
+}

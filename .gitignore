@@ -1,0 +1,9 @@
+output/
+live2d/
+models/
+*.mp4
+*.blend
+__pycache__/
+*.pyc
+.env
+.venv/

@@ -1,0 +1,64 @@
+{
+  "shot_id": "ep01_sc01_sh01",
+  "description": "Neighbor delivers banana bread and trash day wisdom. Static driveway. One character.",
+  "duration": 25.0,
+  "fps": 12,
+  "resolution": [1920, 1080],
+  "background": "assets/backgrounds/driveway/driveway_day.png",
+  "output": "output/ep01_sc01_sh01.mp4",
+
+  "tts": {
+    "model_path": "models/en_US-lessac-medium.onnx",
+    "speakers": {}
+  },
+
+  "characters": [
+    {
+      "id": "neighbor",
+      "anchor": [960, 600],
+      "blink_interval": [3.0, 5.5],
+      "layers": {
+        "body": "assets/characters/neighbor/body_idle.png",
+        "head": "assets/characters/neighbor/head_front.png",
+        "brows": "assets/characters/neighbor/brows_neutral.png",
+        "eyes_open": "assets/characters/neighbor/eyes_open.png",
+        "eyes_closed": "assets/characters/neighbor/eyes_closed.png",
+        "mouths": {
+          "X": "assets/characters/neighbor/mouth_X.png",
+          "A": "assets/characters/neighbor/mouth_A.png",
+          "B": "assets/characters/neighbor/mouth_B.png",
+          "C": "assets/characters/neighbor/mouth_C.png",
+          "D": "assets/characters/neighbor/mouth_D.png",
+          "E": "assets/characters/neighbor/mouth_E.png",
+          "F": "assets/characters/neighbor/mouth_F.png",
+          "G": "assets/characters/neighbor/mouth_G.png",
+          "H": "assets/characters/neighbor/mouth_H.png"
+        }
+      }
+    }
+  ],
+
+  "dialogue": [
+    {
+      "character": "neighbor",
+      "text": "Trash day gets political.",
+      "audio": "audio/ep01_sc01/line_01.wav",
+      "lipsync": "lipsync/ep01_sc01/line_01.json",
+      "start": 3.0
+    },
+    {
+      "character": "neighbor",
+      "text": "You'll want to keep your cans inside by seven.",
+      "audio": "audio/ep01_sc01/line_02.wav",
+      "lipsync": "lipsync/ep01_sc01/line_02.json",
+      "start": 8.5
+    },
+    {
+      "character": "neighbor",
+      "text": "Eight if the Hendersons are out of town.",
+      "audio": "audio/ep01_sc01/line_03.wav",
+      "lipsync": "lipsync/ep01_sc01/line_03.json",
+      "start": 16.0
+    }
+  ]
+}

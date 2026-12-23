@@ -1,0 +1,12 @@
+{
+  "canvas_w": 600,
+  "canvas_h": 700,
+  "center_x": 299,
+  "neck_y": 406,
+  "shoulder_y": 508,
+  "torso_left": 99,
+  "torso_right": 501,
+  "full_canvas_overlays": true,
+  "mouth_x": 296,
+  "mouth_y": 208
+}

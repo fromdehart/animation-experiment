@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>* { margin:0; padding:0; } body { overflow:hidden; background:#000; }</style>
+  <script src="/live2d/node_modules/pixi.js/dist/pixi.min.js"></script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+(async () => {
+  const W = 1920, H = 1080;
+  const app = new PIXI.Application({
+    view: document.getElementById('c'),
+    width: W, height: H,
+    backgroundColor: 0x2b2b3b,
+    antialias: true, resolution: 1,
+  });
+
+  // Shot config injected by renderer before page load via URL param or global
+  const cfg  = window._cfg || {};
+  const CHAR = cfg.character || 'new_character';
+  const S    = cfg.scale     || 4.0;
+  const CHAR_X = cfg.char_x  || W / 2;
+  const CHAR_Y = cfg.char_y  || 1300;
+  const BG   = cfg.bg_color  || 0x2b2b3b;
+  app.renderer.background.color = BG;
+
+  const BASE = `/assets/characters/${CHAR}/`;
+
+  // ── Load textures ───────────────────────────────────────────────────────
+  const T = {};
+  const load = async (key, file) => {
+    try { T[key] = await PIXI.Assets.load(BASE + file); }
+    catch(e) { console.warn('missing', file); }
+  };
+
+  await Promise.all([
+    load('face',      'head_base.png'),
+    load('hair',      'hair.png'),
+    load('torso',     'torso.png'),
+    load('eye_closed','eye_closed.png'),
+    load('mouth_X',   'mouth_X.png'),
+    load('mouth_A',   'mouth_A.png'),
+    load('mouth_B',   'mouth_B.png'),
+    load('mouth_C',   'mouth_C.png'),
+    load('mouth_D',   'mouth_D.png'),
+    load('mouth_E',   'mouth_E.png'),
+    load('mouth_F',   'mouth_F.png'),
+  ]);
+
+  // ── Rig constants (original pixel coords in head_base.png 109×66) ───────
+  const HEAD_W = 109, HEAD_H = 66, HEAD_CX = 54;
+  const TORSO_H = 235;
+  const MOUTH_X_PX = 54, MOUTH_Y_PX = 49;
+  const EYE_L_X = 28, EYE_R_X = 80, EYE_Y = 22;
+  const MOUTH_S = S * 0.65;   // mouth scaled slightly smaller for proportion
+
+  // ── Build scene ─────────────────────────────────────────────────────────
+  const root = new PIXI.Container();
+  root.position.set(CHAR_X, CHAR_Y);
+  app.stage.addChild(root);
+
+  // Torso
+  const torso = new PIXI.Sprite(T.torso);
+  torso.anchor.set(0.5, 1.0);
+  torso.scale.set(S);
+  root.addChild(torso);
+
+  // Head root — sits at top of torso, rotation here = head tilt
+  const headRoot = new PIXI.Container();
+  headRoot.position.set(0, -TORSO_H * S);
+  root.addChild(headRoot);
+
+  // Hair (behind face — added first)
+  const hair = T.hair ? new PIXI.Sprite(T.hair) : null;
+  if (hair) {
+    hair.anchor.set(0.5, 1.0);
+    hair.scale.set(S);
+    // bottom of hair at hairline: 8px below head top
+    hair.position.set(0, -(HEAD_H - 8) * S);
+    headRoot.addChild(hair);
+  }
+
+  // Face
+  const face = new PIXI.Sprite(T.face);
+  face.anchor.set(0.5, 1.0);
+  face.scale.set(S);
+  headRoot.addChild(face);
+
+  // Mouth (on top of face)
+  const mouthTex = { X:T.mouth_X, A:T.mouth_A, B:T.mouth_B, C:T.mouth_C,
+                      D:T.mouth_D, E:T.mouth_E, F:T.mouth_F };
+  const mouth = new PIXI.Sprite(T.mouth_X);
+  mouth.anchor.set(0.5, 0.5);
+  mouth.scale.set(MOUTH_S);
+  mouth.position.set(0, -(HEAD_H - MOUTH_Y_PX) * S);
+  headRoot.addChild(mouth);
+
+  // Blink sprites — eye_closed mirrored for each eye
+  const eyeL = T.eye_closed ? new PIXI.Sprite(T.eye_closed) : null;
+  const eyeR = T.eye_closed ? new PIXI.Sprite(T.eye_closed) : null;
+  if (eyeL) {
+    eyeL.anchor.set(0.5, 0.5);
+    eyeL.scale.set(S);
+    eyeL.position.set((EYE_L_X - HEAD_CX) * S, -(HEAD_H - EYE_Y) * S);
+    eyeL.visible = false;
+    headRoot.addChild(eyeL);
+  }
+  if (eyeR) {
+    eyeR.anchor.set(0.5, 0.5);
+    eyeR.scale.set(-S, S);   // mirror horizontally
+    eyeR.position.set((EYE_R_X - HEAD_CX) * S, -(HEAD_H - EYE_Y) * S);
+    eyeR.visible = false;
+    headRoot.addChild(eyeR);
+  }
+
+  // ── State ────────────────────────────────────────────────────────────────
+  let _headTilt = 0;
+  let _elapsed  = 0;
+
+  // ── API (called per-frame from Puppeteer) ────────────────────────────────
+  window.tick = (ms) => {
+    _elapsed += ms;
+    const t = _elapsed / 1000;
+    const bob = Math.sin(t * 1.1 + 0.4) * 1.5;
+    headRoot.position.y = -TORSO_H * S + bob * S;
+    headRoot.rotation   = _headTilt + Math.sin(t * 0.38) * 0.008;
+  };
+
+  window.setMouth = (shape) => {
+    if (mouthTex[shape]) mouth.texture = mouthTex[shape];
+  };
+
+  window.setBlink = (on) => {
+    if (eyeL) eyeL.visible = on;
+    if (eyeR) eyeR.visible = on;
+  };
+
+  window.setEmotion = (name) => {
+    const tilts = { neutral:0, confident:0.05, happy:-0.03,
+                    angry:-0.05, confused:0.09, sarcastic:0.07, sad:-0.04 };
+    _headTilt = tilts[name] ?? 0;
+  };
+
+  window.puppetReady = true;
+  console.log('Puppet ready — scale', S, 'char_y', CHAR_Y);
+})();
+</script>
+</body>
+</html>

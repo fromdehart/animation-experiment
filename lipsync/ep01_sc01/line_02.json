@@ -1,0 +1,28 @@
+{
+  "metadata": {
+    "soundFile": "audio/ep01_sc01/line_02.wav",
+    "duration": 2.89
+  },
+  "mouthCues": [
+    { "start": 0.00, "end": 0.09, "value": "X" },
+    { "start": 0.09, "end": 0.16, "value": "C" },
+    { "start": 0.16, "end": 0.23, "value": "E" },
+    { "start": 0.23, "end": 0.30, "value": "F" },
+    { "start": 0.30, "end": 0.37, "value": "C" },
+    { "start": 0.37, "end": 0.67, "value": "B" },
+    { "start": 0.67, "end": 0.69, "value": "A" },
+    { "start": 0.69, "end": 0.77, "value": "B" },
+    { "start": 0.77, "end": 0.84, "value": "A" },
+    { "start": 0.84, "end": 1.22, "value": "C" },
+    { "start": 1.22, "end": 1.64, "value": "B" },
+    { "start": 1.64, "end": 1.71, "value": "D" },
+    { "start": 1.71, "end": 1.78, "value": "B" },
+    { "start": 1.78, "end": 1.86, "value": "A" },
+    { "start": 1.86, "end": 2.04, "value": "C" },
+    { "start": 2.04, "end": 2.18, "value": "B" },
+    { "start": 2.18, "end": 2.25, "value": "C" },
+    { "start": 2.25, "end": 2.32, "value": "G" },
+    { "start": 2.32, "end": 2.53, "value": "B" },
+    { "start": 2.53, "end": 2.89, "value": "X" }
+  ]
+}

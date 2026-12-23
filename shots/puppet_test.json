@@ -1,0 +1,26 @@
+{
+  "character": "neighbor",
+  "anchor": [960, 580],
+  "background": "assets/backgrounds/driveway/driveway_day.png",
+  "emotion": "confident",
+  "gesture": "idle",
+  "camera": {
+    "zoom": 1.15,
+    "target": "head",
+    "move_time": 1.0
+  },
+  "dialogue": [
+    {
+      "text": "Trash day gets political.",
+      "start": 1.0,
+      "duration": 2.5,
+      "lipsync": "lipsync/ep01_sc01/line_01.json"
+    },
+    {
+      "text": "You'll want to keep your cans inside by seven.",
+      "start": 5.0,
+      "duration": 4.0,
+      "lipsync": "lipsync/ep01_sc01/line_02.json"
+    }
+  ]
+}

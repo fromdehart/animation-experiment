@@ -1,0 +1,21 @@
+; Engine configuration file.
+; It's best edited using the editor GUI and not directly,
+; but this file format is well-documented in the Godot docs.
+
+config_version=5
+
+[application]
+
+config/name="AnimationTest"
+config/features=PackedStringArray("4.6")
+run/main_scene="res://main.tscn"
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/mode=0
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"

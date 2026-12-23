@@ -1,0 +1,296 @@
+AI-ASSISTED ANIMATION PIPELINE ARCHITECTURE
+============================================
+For a dialogue-heavy animated comedy series (Archer / motion comics style)
+Generated: 2026-05-07
+
+
+CONSTRAINTS
+-----------
+- Cheap VPS + optional GPU burst
+- Open-source preferred
+- Programmatic scene composition
+- Layered character assets
+- Minimal animation style
+- JSON-driven scene definitions
+- Automated rendering pipeline
+- Voice + lip sync support
+- Backgrounds and props generated separately
+- Strong emphasis on repeatability and asset reuse
+
+
+1. OVERALL ARCHITECTURE
+-----------------------
+Five sequential stages, each decoupled via files on disk:
+
+  Script -> Assets -> Audio -> Frames -> Video
+              ^                  ^
+       AI Generation         Lip Sync
+       (GPU burst)           (CPU)
+
+Core principle: JSON scene definitions are the contract between all stages.
+Nothing talks to anything else directly — each stage reads inputs and writes
+outputs to well-defined locations.
+
+
+2. RECOMMENDED STACK
+--------------------
+
+Orchestration:
+  - Python 3.11+ as the glue language
+  - invoke or a simple Makefile for pipeline task runners
+  - JSON + Pydantic for schema validation of scene files
+
+Frame Compositing (CPU, VPS):
+  - Pillow (PIL) for PNG layer composition — adequate for flat Archer-style
+  - Cairo / pycairo as an upgrade path if you need vector transforms
+  - FFmpeg for frame sequences -> video, audio mixing, final encode
+
+Voice Generation:
+  - MVP: Piper TTS (extremely fast, runs on CPU, offline, no licensing issues)
+  - Upgrade: Coqui XTTS v2 (voice cloning from reference audio, GPU preferred
+    but works on CPU slowly)
+  - Recorded dialogue as a drop-in replacement — pipeline is audio-file agnostic
+
+Lip Sync:
+  - Rhubarb Lip Sync — purpose-built for this, outputs Preston Blair mouth
+    shapes (A-H + X) as JSON, runs on CPU, works with any audio
+
+AI Background / Prop Generation (GPU burst):
+  - Stable Diffusion XL via ComfyUI in API mode
+  - Style LoRA trained on your target look (flat graphic, limited palette)
+  - RunPod or Vast.ai for burst GPU — ~$0.20-0.40/hr for an A100
+
+Script / Dialogue Assistance:
+  - Claude API for script generation / dialogue polish (optional, cheap per-call)
+
+
+3. FOLDER STRUCTURE
+-------------------
+
+/project
+├── assets/
+│   ├── characters/
+│   │   └── {name}/
+│   │       ├── body/           # PNG per pose: standing, sitting, arms_crossed
+│   │       ├── head/           # PNG per angle: front, left, right, 3q_left, 3q_right
+│   │       ├── expressions/    # PNG overlays: neutral, smug, angry, shocked
+│   │       ├── mouths/         # PNG per shape: A, B, C, D, E, F, G, H, X
+│   │       ├── accessories/    # hat, glasses, etc. as separate layers
+│   │       └── character.json  # anchor points, z-order, scale metadata
+│   ├── backgrounds/
+│   │   └── {location}/
+│   │       ├── {variant}.png   # day, night, evening
+│   │       └── location.json   # metadata, camera bounds for panning
+│   ├── props/
+│   │   └── {prop_name}.png
+│   ├── sfx/
+│   ├── music/
+│   └── fonts/
+│
+├── scenes/
+│   └── ep{nn}/
+│       └── sc{nn}.json         # one file per scene
+│
+├── episodes/
+│   └── ep{nn}.json             # ordered list of scene refs + episode metadata
+│
+├── audio/
+│   └── ep{nn}/
+│       └── sc{nn}/
+│           ├── line_{nn}.wav   # generated or recorded
+│           └── sc{nn}_mix.wav  # assembled scene audio
+│
+├── lipsync/
+│   └── ep{nn}/
+│       └── sc{nn}/
+│           └── line_{nn}.json  # Rhubarb output (mouth shape + timestamp)
+│
+├── frames/
+│   └── ep{nn}/
+│       └── sc{nn}/
+│           └── frame_{nnnnn}.png
+│
+├── output/
+│   └── ep{nn}/
+│       ├── sc{nn}.mp4
+│       └── ep{nn}_final.mp4
+│
+├── pipeline/
+│   ├── generate_audio.py
+│   ├── run_lipsync.py
+│   ├── render_frames.py
+│   ├── assemble_scene.py
+│   ├── assemble_episode.py
+│   └── generate_assets.py      # SD API calls
+│
+├── config/
+│   ├── characters.json         # registry of all characters
+│   ├── locations.json          # registry of all locations
+│   └── pipeline.json           # paths, resolution, fps, TTS model, etc.
+│
+└── scripts/
+    └── ep{nn}_script.fountain  # optional: raw script in Fountain format
+
+
+4. RENDERING APPROACH
+---------------------
+
+Philosophy: Archer-style = minimal deltas between frames.
+
+For a given scene, only the mouth shape changes frame-to-frame during dialogue.
+Everything else is a hold. This makes the compositor very cheap.
+
+Frame composition order (back to front):
+  1. Background (with camera transform applied if panning)
+  2. Props (z-ordered)
+  3. Body pose layer (per character, z-ordered by position)
+  4. Head layer (composited onto body at anchor point)
+  5. Expression layer (eyes/brows overlay onto head)
+  6. Mouth layer (swapped per frame based on Rhubarb output)
+  7. Accessories (hat, glasses — above head)
+
+Camera moves:
+  - Static: background is fixed
+  - Pan: background is a wide image; compositor translates the crop window
+    over time (linear or eased)
+  - Zoom: scale the composite output
+
+Frame rate strategy:
+  - Render at 12fps for that classic limited-animation feel, export at 24fps
+    (each frame doubled) — this halves render time
+  - Mouth shapes only need to change on phoneme boundaries, not every frame
+
+Timing driver:
+  - Rhubarb JSON gives you {time, value} pairs
+    e.g., {0.00, "B"}, {0.12, "MBP"}...
+  - Dialogue line timing drives the scene clock
+  - Hold frames fill gaps between lines
+
+
+5. ASSET PIPELINE
+-----------------
+
+Character asset production (one-time per character):
+  - Design in Inkscape (SVG) or Procreate
+  - Export each layer as transparent PNG at target resolution
+    (e.g., 2x then downscale for anti-aliasing)
+  - Mouth shapes: draw the 9 Preston Blair shapes (A, B, C, D, E, F, G, H, X)
+    — these cover all English phonemes
+  - Poses: start with 3-5 (idle, talking, pointing, crossed arms, surprised)
+    — add on demand
+  - Head angles: minimum 3 (front, 3/4 left, 3/4 right)
+
+Background production:
+  - Hand-painted or SD-generated
+  - Wide images (e.g., 3840px wide) to allow panning in 1920x1080 output
+  - SD workflow: ComfyUI with SDXL + flat-graphic LoRA, fixed seed per
+    location for consistency between shots
+
+Prop production:
+  - Static PNGs with transparency
+  - Named and registered in config/locations.json or scene JSON directly
+
+Asset versioning:
+  - Assets are immutable once named — if you update a character, give the
+    new pose a new name
+  - Scene JSON references by name, so old scenes still render correctly
+
+
+6. LOCAL VS CLOUD GPU
+---------------------
+
+Task                            | Where       | Why
+--------------------------------|-------------|-----------------------------
+Scene JSON authoring            | Local / VPS | CPU-only, trivial
+Piper TTS voice gen             | VPS         | Fast on CPU
+Coqui XTTS voice cloning        | GPU burst   | Slow on CPU
+Rhubarb lip sync                | VPS         | CPU-only, fast
+Frame composition (Pillow)      | VPS         | CPU-only; seconds per scene
+FFmpeg assembly                 | VPS         | CPU, fast
+SD background generation        | GPU burst   | One-time per location
+SD prop generation              | GPU burst   | On demand, batch
+Style LoRA training             | GPU burst   | One-time setup
+
+GPU burst workflow:
+  Spin up RunPod pod -> run ComfyUI in API mode -> fire batched generation
+  jobs from VPS via HTTP -> download results -> terminate pod.
+  Typical background batch (20 locations, 3 variants each): ~20 min at
+  ~$0.40/hr = $0.15 total.
+
+
+7. MVP VERSION
+--------------
+
+Goal: Get one 3-minute scene rendered end-to-end.
+
+Scope:
+  - 1 character, 2 expressions, 3 mouth shapes (A, rest, open)
+  - 1 background (static, hand-made)
+  - Piper TTS for voice
+  - Rhubarb for lip sync
+  - Pillow compositor, FFmpeg assembler
+  - Simple flat JSON scene format
+  - Manual pipeline invocation (no automation yet)
+
+What you skip in MVP:
+  - AI background generation
+  - Multiple head angles
+  - Camera moves
+  - Episode assembly
+  - Multiple characters on screen
+  - Music/SFX mixing
+
+MVP validates: the JSON -> render -> video loop works, lip sync feels right,
+asset structure is sound.
+
+
+8. FUTURE SCALABLE VERSION
+--------------------------
+
+Phase 2 — Full episode pipeline:
+  - Multi-character scenes with z-ordering
+  - Camera pan/zoom support
+  - Episode-level assembly with title cards, music ducking
+  - Batch rendering queue (Celery + Redis or a simple job file queue)
+  - SD background generation integrated into pipeline
+
+Phase 3 — AI-assisted production:
+  - LLM script draft -> human edit -> scene JSON generation (LLM structured output)
+  - Consistent background style via LoRA
+  - Voice cloning from short reference clips (XTTS)
+  - Automated QA pass (check all referenced assets exist before render starts)
+
+Phase 4 — Web-based edit layer:
+  - Lightweight web UI for previewing scene JSON, swapping expressions,
+    adjusting timing
+  - Not a full animation tool — just a structured editor on top of JSON format
+  - Could be Flask + JSON editor + image preview
+
+Scaling the render farm:
+  - Frame rendering is embarrassingly parallel — split scene into chunks,
+    render on multiple VPS workers, merge with FFmpeg concat
+  - At 12fps native, a 30-second scene = 360 frames; even a $5 VPS renders
+    that in under 2 minutes
+
+
+KEY ARCHITECTURE DECISIONS SUMMARY
+-----------------------------------
+
+1. Sprite library, not a rig — easier to produce, easier to automate,
+   Archer-appropriate
+
+2. Rhubarb is the linchpin — it's the only hard dependency you can't
+   easily swap
+
+3. JSON is the API between all tools — keeps stages decoupled and
+   testable independently
+
+4. CPU for everything except generative AI — keeps ongoing costs near-zero
+
+5. GPU is a burst cost, not ongoing — backgrounds are generated once and
+   reused forever
+
+6. 12fps render, 24fps output — halves render time, preserves the
+   limited-animation aesthetic
+
+7. Assets are immutable and named — the path to repeatability

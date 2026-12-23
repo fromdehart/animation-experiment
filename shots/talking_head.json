@@ -1,0 +1,16 @@
+{
+  "character": "new_character",
+  "emotion": "confident",
+  "scale": 4.0,
+  "char_x": 960,
+  "char_y": 1300,
+  "bg_color": 2040891,
+  "dialogue": [
+    {
+      "text": "Trash day gets political.",
+      "start": 0.5,
+      "duration": 2.5,
+      "lipsync": "lipsync/ep01_sc01/line_01.json"
+    }
+  ]
+}
